@@ -3,22 +3,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 /// Status peminjaman pada koleksi `borrowings`.
 enum BorrowStatus { pending, approved, rejected, returned }
 
+extension BorrowStatusLabel on BorrowStatus {
+  /// Label berbahasa Indonesia untuk ditampilkan di aplikasi.
+  String get label => switch (this) {
+        BorrowStatus.pending => 'Menunggu',
+        BorrowStatus.approved => 'Disetujui',
+        BorrowStatus.rejected => 'Ditolak',
+        BorrowStatus.returned => 'Dikembalikan',
+      };
+}
+
 /// Model koleksi `borrowings` (transaksi peminjaman dan pengembalian).
 class Borrowing {
-  final String id;
-  final String userId;
-  final String borrowerName;
-  final String itemId;
-  final String itemName;
-  final int quantity;
-  final DateTime borrowDate;
-  final DateTime dueDate;
-  final DateTime? returnDate;
-  final BorrowStatus status;
-  final String adminNote;
-  final String adminId;
-  final String purpose;
-
   const Borrowing({
     required this.id,
     required this.userId,
@@ -33,27 +29,63 @@ class Borrowing {
     this.adminNote = '',
     this.adminId = '',
     this.purpose = '',
+    this.createdAt,
   });
 
-  factory Borrowing.fromMap(String id, Map<String, dynamic> map) => Borrowing(
-        id: id,
-        userId: map['user_id'] ?? '',
-        borrowerName: map['borrower_name'] ?? '',
-        itemId: map['item_id'] ?? '',
-        itemName: map['item_name'] ?? '',
-        quantity: (map['quantity'] ?? 1) as int,
-        borrowDate: (map['borrow_date'] as Timestamp).toDate(),
-        dueDate: (map['due_date'] as Timestamp).toDate(),
-        returnDate: (map['return_date'] as Timestamp?)?.toDate(),
-        status: BorrowStatus.values.firstWhere(
-          (s) => s.name == map['status'],
-          orElse: () => BorrowStatus.pending,
-        ),
-        adminNote: map['admin_note'] ?? '',
-        adminId: map['admin_id'] ?? '',
-        purpose: map['purpose'] ?? '',
-      );
+  final String id;
+  final String userId;
+  final String borrowerName;
+  final String itemId;
+  final String itemName;
+  final int quantity;
+  final DateTime borrowDate;
+  final DateTime dueDate;
+  final DateTime? returnDate;
+  final BorrowStatus status;
+  final String adminNote;
+  final String adminId;
+  final String purpose;
+  final DateTime? createdAt;
 
+  /// Masih dipinjam dan sudah lewat dari hari batas pengembalian.
+  bool get isOverdue {
+    if (status != BorrowStatus.approved) return false;
+    final endOfDueDay = DateTime(dueDate.year, dueDate.month, dueDate.day + 1);
+    return DateTime.now().isAfter(endOfDueDay);
+  }
+
+  /// Belum selesai: masih menunggu atau sedang dipinjam.
+  bool get isActive =>
+      status == BorrowStatus.pending || status == BorrowStatus.approved;
+
+  static DateTime? _toDate(dynamic value) =>
+      value is Timestamp ? value.toDate() : null;
+
+  static BorrowStatus parseStatus(dynamic value) => BorrowStatus.values
+      .firstWhere((s) => s.name == value, orElse: () => BorrowStatus.pending);
+
+  factory Borrowing.fromMap(String id, Map<String, dynamic> map) {
+    final created = _toDate(map['created_at']);
+    return Borrowing(
+      id: id,
+      userId: map['user_id']?.toString() ?? '',
+      borrowerName: map['borrower_name']?.toString() ?? '',
+      itemId: map['item_id']?.toString() ?? '',
+      itemName: map['item_name']?.toString() ?? '',
+      quantity: map['quantity'] is num ? (map['quantity'] as num).toInt() : 1,
+      borrowDate: _toDate(map['borrow_date']) ?? created ?? DateTime.now(),
+      dueDate: _toDate(map['due_date']) ?? created ?? DateTime.now(),
+      returnDate: _toDate(map['return_date']),
+      status: parseStatus(map['status']),
+      adminNote: map['admin_note']?.toString() ?? '',
+      adminId: map['admin_id']?.toString() ?? '',
+      purpose: map['purpose']?.toString() ?? '',
+      createdAt: created,
+    );
+  }
+
+  /// Data untuk pengajuan baru. Perubahan status sesudahnya memakai
+  /// `update` dengan field yang berubah saja, supaya `created_at` tetap.
   Map<String, dynamic> toMap() => {
         'user_id': userId,
         'borrower_name': borrowerName,
