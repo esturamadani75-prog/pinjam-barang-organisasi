@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/routes/app_routes.dart';
+import 'core/theme/app_theme.dart';
 
 class OrgLoanApp extends StatelessWidget {
   const OrgLoanApp({super.key});
@@ -10,10 +11,7 @@ class OrgLoanApp extends StatelessWidget {
     return MaterialApp(
       title: 'ORGLOAN',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF2F6BC6),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
       initialRoute: AppRoutes.root,
       onGenerateRoute: AppRoutes.onGenerateRoute,
     );
