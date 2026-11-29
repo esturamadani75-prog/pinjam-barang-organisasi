@@ -34,27 +34,23 @@ Aturan tambahan:
 
 ## Jadwal Giliran
 
+Minggu 1 (10-17 Nov) adalah tahap proposal. Giliran 01-05 (23 Nov) dikerjakan Estu sekaligus.
+
 | Minggu | Tanggal | Giliran |
 |---|---|---|
-| 1 | Sen 23 Nov | Miko (pagi) → Estu (siang) → Ramdhoni (sore) |
-| 2 | Sel 24 Nov | Hammam |
-| 2 | Rab 25 Nov | Miko |
-| 2 | Kam 26 Nov | Estu |
-| 2 | Jum 27 Nov | Hammam |
-| 2 | Sab 28 Nov | Ramdhoni |
-| 2 | Min 29 Nov | Estu, lalu uji bersama (tanpa push) |
-| 2 | Sen 30 Nov | Ramdhoni (laporan Minggu 2) |
-| 3 | Sel 1 Des | Estu |
-| 3 | Rab 2 Des | Hammam |
-| 3 | Kam 3 Des | Ramdhoni |
-| 3 | Jum 4 Des | Miko |
-| 3 | Sab 5 Des | Estu, lalu pengujian fungsional (tanpa push) |
-| 3 | Min 6 Des | Hammam, lalu perbaikan bug: Miko → Estu → Ramdhoni |
-| 3 | Sen 7 Des | Ramdhoni (laporan Minggu 3) |
-| 4 | Sel 8 Des | Uji akhir di HP Android (tanpa push) |
-| 4 | Rab 9 Des | Hammam |
-| 4 | Kam 10 Des | Estu → Miko |
-| 4 | Jum 11 Des | Ramdhoni, lalu code freeze |
+| 2 | Sen 23 Nov | Estu: dokumen awal, struktur navigasi, integrasi Firebase |
+| 3 | Sel 24 Nov | Miko: isi Firestore Console (tanpa push); Estu |
+| 3 | Rab 25 Nov | Hammam (pagi) → Ramdhoni (sore) |
+| 3 | Kam 26 Nov | Estu |
+| 3 | Jum 27 Nov | Hammam (pagi) → Ramdhoni (sore) |
+| 3 | Sab 28 Nov | Miko (pagi) → Estu (sore) |
+| 3 | Min 29 Nov | Pengujian fungsional (pagi), Hammam, lalu perbaikan bug: Miko → Estu → Ramdhoni |
+| 3 | Sen 30 Nov | Ramdhoni (laporan Minggu 3) |
+| 4 | Sel 1 Des | Uji akhir di HP Android (tanpa push) |
+| 4 | Rab 2 Des | Hammam |
+| 4 | Kam 3 Des | Estu (pagi) → Miko (sore) |
+| 4 | Jum 4 Des | Ramdhoni, lalu code freeze |
+| 4 | 5-7 Des | Laporan akhir, slide, presentasi (tanpa push) |
 
 ## Format Pesan Commit
 `<tipe>: <deskripsi singkat>`
