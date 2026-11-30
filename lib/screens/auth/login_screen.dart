@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
+import 'forgot_password_dialog.dart';
 
 /// Halaman masuk untuk anggota dan admin.
 ///
@@ -39,9 +40,8 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AuthService.errorMessage(e))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AuthService.errorMessage(e))));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -92,7 +92,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) return 'Email wajib diisi';
-                      if (!text.contains('@')) return 'Format email tidak valid';
+                      if (!text.contains('@'))
+                        return 'Format email tidak valid';
                       return null;
                     },
                   ),
@@ -116,7 +117,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'Password wajib diisi'
                         : null,
                   ),
-                  const SizedBox(height: 24),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _loading
+                          ? null
+                          : () => showForgotPasswordDialog(
+                              context,
+                              initialEmail: _emailController.text,
+                            ),
+                      child: const Text('Lupa password?'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   FilledButton(
                     onPressed: _loading ? null : _submit,
                     child: _loading
@@ -131,7 +144,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextButton(
                     onPressed: _loading
                         ? null
-                        : () => Navigator.pushNamed(context, AppRoutes.register),
+                        : () =>
+                              Navigator.pushNamed(context, AppRoutes.register),
                     child: const Text('Belum punya akun? Daftar'),
                   ),
                 ],
