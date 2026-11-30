@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/item.dart';
 import '../theme/app_theme.dart';
+import 'item_image.dart';
 
-/// Kartu satu barang: ikon kategori, nama, kategori, kondisi, dan stok.
+/// Kartu satu barang: gambar (atau ikon kategori), nama, kategori,
+/// kondisi, dan stok.
 class ItemCard extends StatelessWidget {
   const ItemCard({super.key, required this.item, this.onTap, this.trailing});
 
@@ -12,15 +14,6 @@ class ItemCard extends StatelessWidget {
 
   /// Widget tambahan di kanan kartu, misalnya tombol hapus di panel admin.
   final Widget? trailing;
-
-  static IconData _iconFor(String category) => switch (category) {
-        'Elektronik' => Icons.videocam_outlined,
-        'Audio' => Icons.speaker_outlined,
-        'Kabel' => Icons.cable,
-        'Kamera' => Icons.photo_camera_outlined,
-        'Perlengkapan Acara' => Icons.celebration_outlined,
-        _ => Icons.inventory_2_outlined,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -43,15 +36,7 @@ class ItemCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                ),
-                child: Icon(_iconFor(item.category), color: colors.primary),
-              ),
+              ItemImage(item: item),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -69,21 +54,36 @@ class ItemCard extends StatelessWidget {
                       '${item.category} · ${item.condition}',
                       style: textTheme.bodySmall
                           ?.copyWith(color: colors.onSurfaceVariant),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.isAvailable
-                          ? 'Tersedia ${item.availableStock} dari ${item.totalStock}'
-                          : 'Stok habis',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: stockColor,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: stockColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        item.isAvailable
+                            ? 'Tersedia ${item.availableStock} dari ${item.totalStock}'
+                            : 'Stok habis',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: stockColor,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (trailing != null) trailing!,
+              if (trailing != null)
+                trailing!
+              else if (onTap != null)
+                Icon(Icons.chevron_right, color: colors.outline),
             ],
           ),
         ),
