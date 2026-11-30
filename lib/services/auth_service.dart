@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../core/utils/auth_error.dart';
 import '../models/app_user.dart';
 
-/// Semua urusan akun: daftar, masuk, keluar, dan profil di koleksi `users`.
+/// Semua urusan akun: daftar, masuk, keluar, reset password, dan profil
+/// di koleksi `users`.
 ///
 /// Halaman tidak memanggil FirebaseAuth langsung; cukup lewat
 /// `AuthService.instance`.
@@ -35,7 +37,11 @@ class AuthService {
     final user = credential.user;
     if (user == null) return;
 
-    final profile = AppUser(uid: user.uid, name: name.trim(), email: email.trim());
+    final profile = AppUser(
+      uid: user.uid,
+      name: name.trim(),
+      email: email.trim(),
+    );
     await _users.doc(user.uid).set(profile.toMap());
     await user.updateDisplayName(name.trim());
   }
@@ -48,6 +54,10 @@ class AuthService {
   }
 
   Future<void> logout() => _auth.signOut();
+
+  /// Mengirim email berisi tautan untuk membuat password baru.
+  Future<void> resetPassword(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
 
   Future<AppUser?> getProfile(String uid) async {
     final doc = await _users.doc(uid).get();
@@ -65,8 +75,16 @@ class AuthService {
 
   /// Mengubah error dari Firebase menjadi pesan yang bisa ditampilkan.
   static String errorMessage(Object error) {
-    if (error is FirebaseAuthException) return error.message ?? error.code;
-    if (error is FirebaseException) return error.message ?? error.code;
+    if (error is FirebaseAuthException) return authErrorMessage(error.code);
+    if (error is FirebaseException) {
+      if (error.code == 'permission-denied') {
+        return 'Akses ditolak. Pastikan akunmu punya hak untuk aksi ini.';
+      }
+      if (error.code == 'unavailable') {
+        return 'Server tidak bisa dihubungi. Periksa koneksi internet.';
+      }
+      return error.message ?? error.code;
+    }
     return error.toString();
   }
 }
