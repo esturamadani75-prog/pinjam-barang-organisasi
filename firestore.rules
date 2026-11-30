@@ -14,9 +14,14 @@ service cloud.firestore {
     // Profil pengguna
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Registrasi dari aplikasi selalu sebagai member.
       allow create: if signedIn() && request.auth.uid == uid
                     && request.resource.data.role == 'member';
-      allow update: if isAdmin();
+      // Pengguna boleh mengubah profilnya sendiri, kecuali role.
+      allow update: if isAdmin()
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
     }
 
     // Inventaris: semua pengguna login boleh melihat, hanya admin yang mengubah
@@ -27,12 +32,24 @@ service cloud.firestore {
 
     // Peminjaman
     match /borrowings/{id} {
+      // Anggota hanya membaca miliknya; query anggota wajib memakai
+      // where('user_id', isEqualTo: uid).
       allow read: if signedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+
+      // Pengajuan baru: milik sendiri, berstatus pending, jumlah > 0,
+      // belum diproses admin, dan tanggal kembali tidak sebelum tanggal pinjam.
       allow create: if signedIn()
                     && request.resource.data.user_id == request.auth.uid
-                    && request.resource.data.status == 'pending';
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.quantity is int
+                    && request.resource.data.quantity > 0
+                    && request.resource.data.admin_id == ''
+                    && request.resource.data.borrow_date is timestamp
+                    && request.resource.data.due_date is timestamp
+                    && request.resource.data.due_date >= request.resource.data.borrow_date;
+
+      // Persetujuan, penolakan, dan pengembalian hanya oleh admin.
+      allow update, delete: if isAdmin();
     }
   }
 }
