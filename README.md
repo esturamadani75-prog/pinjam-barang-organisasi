@@ -84,6 +84,6 @@ kelola barang, kelola peminjaman). Screenshot aplikasi akan ditambahkan di `docs
 ## Status
 
 - [x] Minggu 1: identifikasi masalah, perancangan, inisialisasi repo
-- [ ] Minggu 2: implementasi antarmuka dan integrasi Firestore
-- [ ] Minggu 3: penyelesaian fitur dan pengujian
+- [x] Minggu 2: implementasi antarmuka dan integrasi Firestore
+- [x] Minggu 3: penyelesaian fitur dan pengujian
 - [ ] Minggu 4: finalisasi dan presentasi
