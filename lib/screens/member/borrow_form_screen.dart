@@ -7,6 +7,7 @@ import '../../models/borrowing.dart';
 import '../../models/item.dart';
 import '../../services/auth_service.dart';
 import '../../services/borrowing_service.dart';
+import '../../services/item_service.dart';
 
 /// Form pengajuan peminjaman satu barang.
 ///
@@ -93,8 +94,23 @@ class _BorrowFormScreenState extends State<BorrowFormScreen> {
       return;
     }
 
+    if (_submitting) return; // cegah pengajuan ganda
     setState(() => _submitting = true);
     try {
+      final quantity = int.parse(_quantityController.text.trim());
+
+      // Stok di halaman ini bisa sudah basi (misalnya anggota lain baru saja
+      // disetujui), jadi cek ulang stok terbaru dari server sebelum kirim.
+      final latest = await ItemService.instance.getItem(widget.item.id);
+      if (latest == null) {
+        throw const BorrowingException('Barang sudah dihapus dari inventaris.');
+      }
+      final stockError =
+          BorrowValidator.validateQuantity(quantity, latest.availableStock);
+      if (stockError != null) {
+        throw BorrowingException('Stok baru saja berubah. $stockError');
+      }
+
       final profile = await AuthService.instance.getProfile(user.uid);
       final borrowing = Borrowing(
         id: '',
@@ -102,7 +118,7 @@ class _BorrowFormScreenState extends State<BorrowFormScreen> {
         borrowerName: profile?.name ?? user.email ?? 'Anggota',
         itemId: widget.item.id,
         itemName: widget.item.name,
-        quantity: int.parse(_quantityController.text.trim()),
+        quantity: quantity,
         borrowDate: _borrowDate,
         dueDate: _dueDate,
         purpose: _purposeController.text.trim(),
@@ -113,7 +129,11 @@ class _BorrowFormScreenState extends State<BorrowFormScreen> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      _showMessage('Gagal mengirim pengajuan: ${AuthService.errorMessage(e)}');
+      _showMessage(
+        e is BorrowingException
+            ? e.message
+            : 'Gagal mengirim pengajuan: ${AuthService.errorMessage(e)}',
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
