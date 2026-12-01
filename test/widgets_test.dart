@@ -32,7 +32,8 @@ void main() {
     await tester.pumpWidget(_wrap(ItemCard(item: _item())));
 
     expect(find.text('Proyektor Epson'), findsOneWidget);
-    expect(find.text('Elektronik · Baik'), findsOneWidget);
+    expect(find.text('Elektronik'), findsOneWidget);
+    expect(find.text('Baik'), findsOneWidget);
     expect(find.text('Tersedia 1 dari 2'), findsOneWidget);
   });
 

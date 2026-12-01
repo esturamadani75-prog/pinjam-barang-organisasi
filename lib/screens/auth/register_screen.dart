@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
 
 /// Registrasi akun anggota baru (role `member`).
@@ -65,6 +66,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.headerGradient,
+                    borderRadius: BorderRadius.circular(AppTheme.radius),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.person_add_alt_1_rounded,
+                          color: Colors.white, size: 32),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Buat akun anggota untuk mulai meminjam '
+                          'barang organisasi.',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
