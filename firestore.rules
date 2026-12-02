@@ -48,8 +48,20 @@ service cloud.firestore {
                     && request.resource.data.due_date is timestamp
                     && request.resource.data.due_date >= request.resource.data.borrow_date;
 
-      // Persetujuan, penolakan, dan pengembalian hanya oleh admin.
-      allow update, delete: if isAdmin();
+      // Anggota hanya boleh menandai barangnya sudah dikembalikan:
+      // peminjaman miliknya yang sedang berjalan, belum pernah ditandai,
+      // dan yang berubah hanya field return_requested_at.
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && resource.data.user_id == request.auth.uid
+                        && resource.data.status == 'approved'
+                        && resource.data.get('return_requested_at', null) == null
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['return_requested_at'])
+                        && request.resource.data.return_requested_at == request.time);
+
+      // Persetujuan, penolakan, konfirmasi kembali, dan hapus hanya oleh admin.
+      allow delete: if isAdmin();
     }
   }
 }

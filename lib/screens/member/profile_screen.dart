@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 
@@ -25,6 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
         title: const Text('Keluar dari akun?'),
         content: const Text('Kamu perlu masuk lagi untuk meminjam barang.'),
         actions: [
@@ -33,6 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Batal'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Keluar'),
           ),
@@ -44,12 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    // Warna diambil dari tema aktif, jadi halaman ini tidak bergantung
-    // pada file tema yang dibuat Estu sehari sesudahnya.
-    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
       body: StreamBuilder<AppUser?>(
         stream: _profile,
         builder: (context, snapshot) {
@@ -58,57 +57,108 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final initial = name.isEmpty ? '?' : name[0].toUpperCase();
 
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.zero,
             children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 40,
-                  backgroundColor: colors.primary,
+              GradientHeader(
+                title: name.isEmpty ? 'Memuat...' : name,
+                subtitle: profile?.roleLabel ?? '',
+                leading: CircleAvatar(
+                  radius: 32,
+                  backgroundColor: Colors.white,
                   child: Text(
                     initial,
-                    style: textTheme.headlineMedium
-                        ?.copyWith(color: colors.onPrimary),
+                    style: const TextStyle(
+                      color: AppTheme.primary,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                name.isEmpty ? 'Memuat...' : name,
-                textAlign: TextAlign.center,
-                style: textTheme.titleLarge?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Card(
-                color: Colors.white,
-                elevation: 0,
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('Email'),
-                      subtitle: Text(profile?.email ?? '-'),
+                    Card(
+                      child: Column(
+                        children: [
+                          _InfoTile(
+                            icon: Icons.email_outlined,
+                            label: 'Email',
+                            value: profile?.email ?? '-',
+                          ),
+                          const Divider(height: 1, indent: 64),
+                          _InfoTile(
+                            icon: Icons.badge_outlined,
+                            label: 'Peran',
+                            value: profile?.roleLabel ?? '-',
+                          ),
+                        ],
+                      ),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.badge_outlined),
-                      title: const Text('Peran'),
-                      subtitle: Text(profile?.roleLabel ?? '-'),
+                    const SizedBox(height: 16),
+                    const Card(
+                      child: _InfoTile(
+                        icon: Icons.info_outline_rounded,
+                        label: 'Aturan pinjam',
+                        value: 'Maksimal 7 hari. Kembalikan barang lewat '
+                            'tab Riwayat, lalu tunggu konfirmasi admin.',
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.danger,
+                        side: BorderSide(
+                          color: AppTheme.danger.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      onPressed: _confirmLogout,
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text('Keluar'),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: _confirmLogout,
-                icon: Icon(Icons.logout, color: colors.error),
-                label: Text('Keluar', style: TextStyle(color: colors.error)),
-              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: AppTheme.primary, size: 20),
+      ),
+      title: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      subtitle: Text(
+        value,
+        style: const TextStyle(
+          color: AppTheme.navy,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
