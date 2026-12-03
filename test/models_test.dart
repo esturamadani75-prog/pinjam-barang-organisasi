@@ -103,6 +103,20 @@ void main() {
       expect(b.status, BorrowStatus.pending);
     });
 
+    test('pengembalian yang diajukan anggota menunggu konfirmasi admin', () {
+      final past = Timestamp.fromDate(DateTime(2020, 1, 1));
+      final requested = Borrowing.fromMap('b6', {
+        ...base,
+        'due_date': past,
+        'return_requested_at': Timestamp.fromDate(DateTime(2020, 1, 2)),
+      });
+
+      expect(requested.isReturnRequested, isTrue);
+      expect(requested.isActive, isTrue);
+      expect(requested.isOverdue, isFalse);
+      expect(Borrowing.fromMap('b7', base).isReturnRequested, isFalse);
+    });
+
     test('terlambat hanya bila disetujui dan lewat batas kembali', () {
       final past = Timestamp.fromDate(DateTime(2020, 1, 1));
       final future = Timestamp.fromDate(DateTime(2100, 1, 1));
@@ -116,23 +130,20 @@ void main() {
         isFalse,
       );
       expect(
-        Borrowing.fromMap('b5', {
-          ...base,
-          'due_date': past,
-          'status': 'returned',
-        }).isOverdue,
+        Borrowing.fromMap(
+          'b5',
+          {...base, 'due_date': past, 'status': 'returned'},
+        ).isOverdue,
         isFalse,
       );
     });
   });
 
   test('label status berbahasa Indonesia', () {
-    expect(BorrowStatus.values.map((s) => s.label).toList(), [
-      'Menunggu',
-      'Disetujui',
-      'Ditolak',
-      'Dikembalikan',
-    ]);
+    expect(
+      BorrowStatus.values.map((s) => s.label).toList(),
+      ['Menunggu', 'Disetujui', 'Ditolak', 'Dikembalikan'],
+    );
   });
 
   test('AppUser membedakan admin dan anggota', () {

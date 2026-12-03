@@ -11,8 +11,9 @@ import '../../services/borrowing_service.dart';
 
 /// Status dan riwayat peminjaman milik anggota yang sedang masuk.
 ///
-/// Tab Aktif: menunggu dan sedang dipinjam. Tab Riwayat: ditolak dan
-/// sudah dikembalikan.
+/// Tab Aktif: menunggu dan sedang dipinjam; barang yang dipinjam bisa
+/// ditandai sudah dikembalikan lalu menunggu konfirmasi admin.
+/// Tab Riwayat: ditolak dan sudah dikembalikan.
 class MyBorrowingsScreen extends StatefulWidget {
   const MyBorrowingsScreen({super.key});
 
@@ -97,14 +98,64 @@ class _BorrowingList extends StatelessWidget {
   }
 }
 
-class _BorrowingCard extends StatelessWidget {
+class _BorrowingCard extends StatefulWidget {
   const _BorrowingCard({required this.borrowing});
 
   final Borrowing borrowing;
 
   @override
+  State<_BorrowingCard> createState() => _BorrowingCardState();
+}
+
+class _BorrowingCardState extends State<_BorrowingCard> {
+  bool _sending = false;
+
+  Future<void> _requestReturn() async {
+    final b = widget.borrowing;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Kembalikan barang?'),
+        content: Text(
+          'Serahkan ${b.itemName} (${b.quantity} unit) ke pengurus, lalu tekan '
+          'Sudah Diserahkan. Peminjaman selesai setelah admin mengecek dan '
+          'mengonfirmasi barangnya.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sudah Diserahkan'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    try {
+      await BorrowingService.instance.requestReturn(b);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Pengembalian dicatat. Menunggu konfirmasi admin.'),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(AuthService.errorMessage(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final b = borrowing;
+    final b = widget.borrowing;
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
@@ -150,6 +201,22 @@ class _BorrowingCard extends StatelessWidget {
               ),
             ),
           ],
+          if (b.isReturnRequested) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Sudah diserahkan ${AppDateUtils.formatDate(b.returnRequestedAt!)}'
+                ' · menunggu konfirmasi admin',
+                style: textTheme.bodySmall?.copyWith(color: colors.primary),
+              ),
+            ),
+          ],
           if (b.returnDate != null) ...[
             const SizedBox(height: 4),
             Text(
@@ -168,6 +235,26 @@ class _BorrowingCard extends StatelessWidget {
               ),
               child: Text('Catatan admin: ${b.adminNote}',
                   style: textTheme.bodySmall),
+            ),
+          ],
+          if (b.status == BorrowStatus.approved && !b.isReturnRequested) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _sending
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : FilledButton.icon(
+                      onPressed: _requestReturn,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                      ),
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      label: const Text('Kembalikan Barang'),
+                    ),
             ),
           ],
         ],

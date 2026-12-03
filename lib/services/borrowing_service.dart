@@ -127,6 +127,28 @@ class BorrowingService {
     });
   }
 
+  /// Anggota menandai barang sudah diserahkan kembali ke pengurus.
+  ///
+  /// Status tetap `approved` dan stok belum berubah; stok baru bertambah
+  /// setelah admin memanggil [confirmReturn]. firestore.rules hanya
+  /// mengizinkan anggota mengisi field `return_requested_at` pada
+  /// peminjaman miliknya yang sedang berjalan.
+  Future<void> requestReturn(Borrowing borrowing) async {
+    if (borrowing.status != BorrowStatus.approved) {
+      throw const BorrowingException(
+        'Hanya barang yang sedang dipinjam yang bisa dikembalikan.',
+      );
+    }
+    if (borrowing.returnRequestedAt != null) {
+      throw const BorrowingException(
+        'Pengembalian sudah diajukan, tunggu konfirmasi admin.',
+      );
+    }
+    await _borrowings.doc(borrowing.id).update({
+      'return_requested_at': FieldValue.serverTimestamp(),
+    });
+  }
+
   /// Mengonfirmasi barang sudah kembali dan menambah stok lagi.
   Future<void> confirmReturn({
     required String borrowingId,

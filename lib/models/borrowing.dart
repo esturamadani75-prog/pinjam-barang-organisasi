@@ -25,6 +25,7 @@ class Borrowing {
     required this.borrowDate,
     required this.dueDate,
     this.returnDate,
+    this.returnRequestedAt,
     this.status = BorrowStatus.pending,
     this.adminNote = '',
     this.adminId = '',
@@ -41,6 +42,10 @@ class Borrowing {
   final DateTime borrowDate;
   final DateTime dueDate;
   final DateTime? returnDate;
+
+  /// Waktu anggota menekan "Kembalikan Barang". Status tetap `approved`
+  /// sampai admin mengonfirmasi barang benar-benar sudah diterima.
+  final DateTime? returnRequestedAt;
   final BorrowStatus status;
   final String adminNote;
   final String adminId;
@@ -50,9 +55,15 @@ class Borrowing {
   /// Masih dipinjam dan sudah lewat dari hari batas pengembalian.
   bool get isOverdue {
     if (status != BorrowStatus.approved) return false;
+    // Barang sudah diserahkan anggota, tinggal menunggu konfirmasi admin.
+    if (returnRequestedAt != null) return false;
     final endOfDueDay = DateTime(dueDate.year, dueDate.month, dueDate.day + 1);
     return DateTime.now().isAfter(endOfDueDay);
   }
+
+  /// Anggota sudah mengembalikan barang dan menunggu konfirmasi admin.
+  bool get isReturnRequested =>
+      status == BorrowStatus.approved && returnRequestedAt != null;
 
   /// Belum selesai: masih menunggu atau sedang dipinjam.
   bool get isActive =>
@@ -76,6 +87,7 @@ class Borrowing {
       borrowDate: _toDate(map['borrow_date']) ?? created ?? DateTime.now(),
       dueDate: _toDate(map['due_date']) ?? created ?? DateTime.now(),
       returnDate: _toDate(map['return_date']),
+      returnRequestedAt: _toDate(map['return_requested_at']),
       status: parseStatus(map['status']),
       adminNote: map['admin_note']?.toString() ?? '',
       adminId: map['admin_id']?.toString() ?? '',
@@ -96,6 +108,7 @@ class Borrowing {
         'due_date': Timestamp.fromDate(dueDate),
         'return_date':
             returnDate != null ? Timestamp.fromDate(returnDate!) : null,
+        'return_requested_at': null,
         'status': status.name,
         'admin_note': adminNote,
         'admin_id': adminId,
