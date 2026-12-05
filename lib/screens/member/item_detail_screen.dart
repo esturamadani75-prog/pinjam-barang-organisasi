@@ -66,80 +66,181 @@ class _DetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final width = MediaQuery.sizeOf(context).width - 32;
+    final colors = Theme.of(context).colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Barang')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ItemImage(item: item, width: width, height: 200),
-          const SizedBox(height: 16),
-          Text(
-            item.name,
-            style: textTheme.headlineSmall?.copyWith(
-              color: AppTheme.navy,
-              fontWeight: FontWeight.w700,
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 260,
+            backgroundColor: Colors.white,
+            foregroundColor: AppTheme.navy,
+            title: const Text('Detail Barang'),
+            flexibleSpace: FlexibleSpaceBar(
+              background: ItemImage(
+                item: item,
+                width: width,
+                height: 320,
+                radius: 0,
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              Chip(label: Text(item.category)),
-              Chip(label: Text('Kondisi: ${item.condition}')),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _StockBox(
-                  label: 'Tersedia',
-                  value: item.availableStock,
-                  highlight: item.isAvailable,
-                ),
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _Tag(
+                        icon: Icons.category_outlined,
+                        text: item.category,
+                        color: colors.primary,
+                      ),
+                      _Tag(
+                        icon: Icons.verified_outlined,
+                        text: 'Kondisi ${item.condition}',
+                        color: AppTheme.accent,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    item.name,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: AppTheme.navy,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StockBox(
+                          label: 'Tersedia',
+                          value: item.availableStock,
+                          highlight: item.isAvailable,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _StockBox(
+                          label: 'Total stok',
+                          value: item.totalStock,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _StockBox(
+                          label: 'Sedang dipinjam',
+                          value: item.borrowedCount,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Deskripsi',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item.description.isEmpty
+                        ? 'Belum ada deskripsi.'
+                        : item.description,
+                    style: textTheme.bodyMedium?.copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(AppTheme.radius),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_rounded, color: colors.primary),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Lama pinjam maksimal 7 hari. Pengajuan diproses '
+                            'admin sebelum barang diambil.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StockBox(label: 'Total stok', value: item.totalStock),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StockBox(
-                  label: 'Sedang dipinjam',
-                  value: item.borrowedCount,
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Deskripsi',
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(item.description.isEmpty ? '-' : item.description),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: item.isAvailable
-                ? () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.borrowForm,
-                      arguments: item,
-                    )
-                : null,
-            icon: const Icon(Icons.shopping_bag_outlined),
-            label: Text(
-              item.isAvailable ? 'Ajukan Peminjaman' : 'Stok sedang habis',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppTheme.line)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: FilledButton.icon(
+              onPressed: item.isAvailable
+                  ? () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.borrowForm,
+                        arguments: item,
+                      )
+                  : null,
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: Text(
+                item.isAvailable ? 'Ajukan Peminjaman' : 'Stok sedang habis',
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.icon, required this.text, required this.color});
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -160,7 +261,7 @@ class _StockBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
         color: highlight
             ? colors.primary.withValues(alpha: 0.08)

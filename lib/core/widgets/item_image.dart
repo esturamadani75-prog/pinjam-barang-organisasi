@@ -61,11 +61,15 @@ class ItemImage extends StatelessWidget {
     required this.item,
     this.width = 56,
     this.height = 56,
+    this.radius = AppTheme.radius,
   });
 
   final Item item;
   final double width;
   final double height;
+
+  /// Sudut gambar. Pakai 0 untuk gambar selebar layar.
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +88,7 @@ class ItemImage extends StatelessWidget {
 
     final provider = itemImageProvider(item.imageUrl);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radius),
+      borderRadius: BorderRadius.circular(radius),
       child: provider == null
           ? fallback
           : Image(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../core/widgets/item_card.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../models/borrowing.dart';
@@ -39,9 +40,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = (user?.displayName?.isNotEmpty ?? false)
         ? user!.displayName!
         : 'Anggota';
+    final initial = name[0].toUpperCase();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Beranda')),
       body: StreamBuilder<List<Item>>(
         stream: _items,
         builder: (context, snapshot) {
@@ -61,62 +62,93 @@ class _HomeScreenState extends State<HomeScreen> {
               items.fold<int>(0, (sum, item) => sum + item.availableStock);
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.zero,
             children: [
-              Text(
-                'Halo, $name',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppTheme.navy,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              const SizedBox(height: 4),
-              const Text('Mau pinjam apa untuk kegiatan hari ini?'),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _SummaryCard(
-                      label: 'Jenis barang',
-                      value: '${items.length}',
-                      icon: Icons.category_outlined,
+              GradientHeader(
+                title: 'Halo, $name',
+                subtitle: 'Mau pinjam apa untuk kegiatan hari ini?',
+                leading: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: Colors.white,
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: AppTheme.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _SummaryCard(
-                      label: 'Stok tersedia',
-                      value: '$totalAvailable',
-                      icon: Icons.inventory_outlined,
+                ),
+                bottom: Row(
+                  children: [
+                    Expanded(
+                      child: HeaderStat(
+                        label: 'Jenis barang',
+                        value: '${items.length}',
+                        icon: Icons.category_outlined,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: _ActiveBorrowingCard(stream: _myBorrowings)),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Barang tersedia',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 12),
-              if (available.isEmpty)
-                const EmptyState(message: 'Belum ada barang yang tersedia.')
-              else
-                for (final item in available) ...[
-                  ItemCard(
-                    item: item,
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.itemDetail,
-                      arguments: item.id,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: HeaderStat(
+                        label: 'Stok tersedia',
+                        value: '$totalAvailable',
+                        icon: Icons.inventory_2_outlined,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ActiveBorrowingStat(stream: _myBorrowings),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _OverdueBanner(stream: _myBorrowings),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Barang tersedia',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.navy,
+                                ),
+                          ),
+                        ),
+                        Text(
+                          '${available.length} barang',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (available.isEmpty)
+                      const EmptyState(
+                        message: 'Belum ada barang yang tersedia.',
+                      )
+                    else
+                      for (final item in available) ...[
+                        ItemCard(
+                          item: item,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.itemDetail,
+                            arguments: item.id,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -125,49 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: colors.primary),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.navy,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
 /// Jumlah peminjaman milik anggota yang masih menunggu atau sedang dipinjam.
-class _ActiveBorrowingCard extends StatelessWidget {
-  const _ActiveBorrowingCard({required this.stream});
+class _ActiveBorrowingStat extends StatelessWidget {
+  const _ActiveBorrowingStat({required this.stream});
 
   final Stream<List<Borrowing>>? stream;
 
@@ -177,10 +169,54 @@ class _ActiveBorrowingCard extends StatelessWidget {
       stream: stream,
       builder: (context, snapshot) {
         final count = snapshot.data?.where((b) => b.isActive).length;
-        return _SummaryCard(
-          label: 'Peminjaman aktif',
+        return HeaderStat(
+          label: 'Pinjaman aktif',
           value: count == null ? '-' : '$count',
           icon: Icons.assignment_outlined,
+        );
+      },
+    );
+  }
+}
+
+/// Pengingat merah bila ada barang yang sudah lewat batas pengembalian.
+/// Tidak tampil apa-apa kalau semua pinjaman masih aman.
+class _OverdueBanner extends StatelessWidget {
+  const _OverdueBanner({required this.stream});
+
+  final Stream<List<Borrowing>>? stream;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Borrowing>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final overdue =
+            snapshot.data?.where((b) => b.isOverdue).length ?? 0;
+        if (overdue == 0) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.danger.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            border: Border.all(
+              color: AppTheme.danger.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: AppTheme.danger),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '$overdue barang sudah lewat batas kembali. Buka tab '
+                  'Riwayat lalu tekan "Kembalikan Barang".',
+                  style: const TextStyle(color: AppTheme.danger),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
