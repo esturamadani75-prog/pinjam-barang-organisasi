@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../services/auth_service.dart';
@@ -26,6 +27,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
         title: const Text('Keluar dari akun?'),
         actions: [
           TextButton(
@@ -33,6 +35,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: const Text('Batal'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Keluar'),
           ),
@@ -44,117 +47,182 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard Admin'),
-        actions: [
-          IconButton(
-            tooltip: 'Keluar',
-            icon: const Icon(Icons.logout),
-            onPressed: _confirmLogout,
-          ),
-        ],
-      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         children: [
-          StreamBuilder<ItemSummary>(
-            stream: _items,
-            builder: (context, snapshot) {
-              final data = snapshot.data;
-              return _StatGrid(
-                stats: [
-                  _Stat(
-                    'Jenis barang',
-                    data?.itemTypes,
-                    Icons.category_outlined,
-                  ),
-                  _Stat(
-                    'Stok tersedia',
-                    data?.availableStock,
-                    Icons.inventory_outlined,
-                    suffix: data == null ? '' : ' / ${data.totalStock}',
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<BorrowingSummary>(
-            stream: _borrowings,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return EmptyState(
-                  icon: Icons.error_outline,
-                  message: 'Gagal memuat peminjaman.\n${snapshot.error}',
-                );
-              }
-              final data = snapshot.data;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _StatGrid(
-                    stats: [
-                      _Stat(
-                        'Menunggu persetujuan',
-                        data?.pending,
-                        Icons.hourglass_top,
-                      ),
-                      _Stat(
-                        'Sedang dipinjam',
-                        data?.active,
-                        Icons.assignment_turned_in_outlined,
-                      ),
-                      _Stat(
-                        'Terlambat kembali',
-                        data?.overdue,
-                        Icons.warning_amber_rounded,
-                        danger: (data?.overdue ?? 0) > 0,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Pengajuan terbaru',
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  if (data == null)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: LoadingView(),
-                    )
-                  else if (data.latestPending.isEmpty)
-                    const EmptyState(
-                      icon: Icons.check_circle_outline,
-                      message: 'Tidak ada pengajuan yang menunggu.',
-                    )
-                  else
-                    for (final b in data.latestPending)
-                      Card(
-                        color: Colors.white,
-                        elevation: 0,
-                        child: ListTile(
-                          title: Text('${b.borrowerName} · ${b.itemName}'),
-                          subtitle: Text(
-                            '${b.quantity} unit · '
-                            '${AppDateUtils.formatRange(b.borrowDate, b.dueDate)}',
-                          ),
-                          trailing: StatusBadge(status: b.status),
-                        ),
-                      ),
-                  if (data != null && data.pending > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Proses pengajuan di tab Peminjaman.',
-                        style: Theme.of(context).textTheme.bodySmall,
+          GradientHeader(
+            title: 'Dashboard Admin',
+            subtitle: 'Ringkasan inventaris dan peminjaman',
+            leading: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.admin_panel_settings_rounded,
+                color: AppTheme.primary,
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: 'Keluar',
+              color: Colors.white,
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: _confirmLogout,
+            ),
+            bottom: StreamBuilder<ItemSummary>(
+              stream: _items,
+              builder: (context, snapshot) {
+                final data = snapshot.data;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: HeaderStat(
+                        label: 'Jenis barang',
+                        value: data == null ? '-' : '${data.itemTypes}',
+                        icon: Icons.category_outlined,
                       ),
                     ),
-                ],
-              );
-            },
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: HeaderStat(
+                        label: 'Stok tersedia',
+                        value: data == null
+                            ? '-'
+                            : '${data.availableStock} / ${data.totalStock}',
+                        icon: Icons.inventory_2_outlined,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            child: StreamBuilder<BorrowingSummary>(
+              stream: _borrowings,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return EmptyState(
+                    icon: Icons.error_outline,
+                    message: 'Gagal memuat peminjaman.\n${snapshot.error}',
+                  );
+                }
+                final data = snapshot.data;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Aktivitas peminjaman',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _StatGrid(
+                      stats: [
+                        _Stat(
+                          'Menunggu persetujuan',
+                          data?.pending,
+                          Icons.hourglass_top_rounded,
+                          AppTheme.warning,
+                        ),
+                        _Stat(
+                          'Sedang dipinjam',
+                          data?.active,
+                          Icons.assignment_turned_in_outlined,
+                          AppTheme.success,
+                        ),
+                        _Stat(
+                          'Menunggu cek kembali',
+                          data?.returnRequested,
+                          Icons.move_to_inbox_rounded,
+                          AppTheme.primary,
+                        ),
+                        _Stat(
+                          'Terlambat kembali',
+                          data?.overdue,
+                          Icons.warning_amber_rounded,
+                          AppTheme.danger,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Pengajuan terbaru',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (data == null)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: LoadingView(),
+                      )
+                    else if (data.latestPending.isEmpty)
+                      const EmptyState(
+                        icon: Icons.check_circle_outline,
+                        message: 'Tidak ada pengajuan yang menunggu.',
+                      )
+                    else
+                      for (final b in data.latestPending)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Card(
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.primary.withValues(
+                                  alpha: 0.1,
+                                ),
+                                child: Text(
+                                  b.borrowerName.isEmpty
+                                      ? '?'
+                                      : b.borrowerName[0].toUpperCase(),
+                                  style: const TextStyle(
+                                    color: AppTheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                '${b.borrowerName} · ${b.itemName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${b.quantity} unit · '
+                                '${AppDateUtils.formatRange(b.borrowDate, b.dueDate)}',
+                              ),
+                              trailing: StatusBadge(status: b.status),
+                            ),
+                          ),
+                        ),
+                    if (data != null && data.pending > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Proses pengajuan di tab Peminjaman.',
+                          style: textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -163,19 +231,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 }
 
 class _Stat {
-  const _Stat(
-    this.label,
-    this.value,
-    this.icon, {
-    this.suffix = '',
-    this.danger = false,
-  });
+  const _Stat(this.label, this.value, this.icon, this.color);
 
   final String label;
   final int? value;
   final IconData icon;
-  final String suffix;
-  final bool danger;
+  final Color color;
 }
 
 class _StatGrid extends StatelessWidget {
@@ -185,7 +246,6 @@ class _StatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     // Dua kartu per baris: lebar layar dikurangi padding halaman (2 x 16)
     // dan jarak antarkartu (12).
@@ -198,28 +258,39 @@ class _StatGrid extends StatelessWidget {
         for (final stat in stats)
           Container(
             width: cardWidth,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppTheme.radius),
-              border: Border.all(color: colors.outlineVariant),
+              border: Border.all(color: AppTheme.line),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Icon(
-                  stat.icon,
-                  color: stat.danger ? AppTheme.danger : colors.primary,
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: stat.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(stat.icon, color: stat.color, size: 22),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  stat.value == null ? '-' : '${stat.value}${stat.suffix}',
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: stat.danger ? AppTheme.danger : AppTheme.navy,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        stat.value == null ? '-' : '${stat.value}',
+                        style: textTheme.titleLarge?.copyWith(
+                          color: AppTheme.navy,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(stat.label, maxLines: 2, style: textTheme.bodySmall),
+                    ],
                   ),
                 ),
-                Text(stat.label, style: textTheme.bodySmall),
               ],
             ),
           ),

@@ -22,6 +22,7 @@ class BorrowingSummary {
     required this.pending,
     required this.active,
     required this.overdue,
+    required this.returnRequested,
     required this.latestPending,
   });
 
@@ -33,6 +34,10 @@ class BorrowingSummary {
 
   /// Bagian dari [active] yang sudah lewat batas pengembalian.
   final int overdue;
+
+  /// Bagian dari [active] yang barangnya sudah diserahkan anggota dan
+  /// menunggu konfirmasi admin.
+  final int returnRequested;
 
   /// Paling banyak 5 pengajuan menunggu, terbaru di atas.
   final List<Borrowing> latestPending;
@@ -81,6 +86,7 @@ class DashboardService {
         pending: pending.length,
         active: active.length,
         overdue: active.where((b) => b.isOverdue).length,
+        returnRequested: active.where((b) => b.isReturnRequested).length,
         latestPending: pending.take(5).toList(),
       );
     });

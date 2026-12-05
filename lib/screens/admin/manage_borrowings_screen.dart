@@ -11,7 +11,8 @@ import '../../services/borrowing_service.dart';
 
 /// Panel admin untuk memproses pengajuan dan pengembalian.
 ///
-/// Tab Menunggu: setujui atau tolak. Tab Dipinjam: konfirmasi kembali.
+/// Tab Menunggu: setujui atau tolak. Tab Dipinjam: konfirmasi kembali;
+/// barang yang sudah diserahkan anggota tampil paling atas.
 /// Tab Riwayat: pengajuan yang ditolak dan barang yang sudah kembali.
 class ManageBorrowingsScreen extends StatefulWidget {
   const ManageBorrowingsScreen({super.key});
@@ -22,10 +23,12 @@ class ManageBorrowingsScreen extends StatefulWidget {
 
 class _ManageBorrowingsScreenState extends State<ManageBorrowingsScreen> {
   final _service = BorrowingService.instance;
-  late final Stream<List<Borrowing>> _pending =
-      _service.streamByStatus(BorrowStatus.pending);
-  late final Stream<List<Borrowing>> _approved =
-      _service.streamByStatus(BorrowStatus.approved);
+  late final Stream<List<Borrowing>> _pending = _service.streamByStatus(
+    BorrowStatus.pending,
+  );
+  late final Stream<List<Borrowing>> _approved = _service.streamByStatus(
+    BorrowStatus.approved,
+  );
   late final Stream<List<Borrowing>> _all = _service.streamAll();
 
   /// ID pengajuan yang sedang diproses, supaya tombolnya tidak ditekan dua kali.
@@ -57,7 +60,8 @@ class _ManageBorrowingsScreenState extends State<ManageBorrowingsScreen> {
       context: context,
       builder: (_) => _NoteDialog(
         title: 'Setujui pengajuan?',
-        message: '${b.borrowerName} meminjam ${b.quantity} ${b.itemName}. '
+        message:
+            '${b.borrowerName} meminjam ${b.quantity} ${b.itemName}. '
             'Stok akan berkurang ${b.quantity}.',
         hint: 'Catatan (opsional), misalnya lokasi pengambilan',
         confirmLabel: 'Setujui',
@@ -67,11 +71,7 @@ class _ManageBorrowingsScreenState extends State<ManageBorrowingsScreen> {
     if (note == null || !mounted) return;
     await _run(
       b,
-      () => _service.approve(
-        borrowingId: b.id,
-        adminId: _adminId,
-        note: note,
-      ),
+      () => _service.approve(borrowingId: b.id, adminId: _adminId, note: note),
       'Pengajuan ${b.borrowerName} disetujui.',
     );
   }
@@ -168,6 +168,10 @@ class _ManageBorrowingsScreenState extends State<ManageBorrowingsScreen> {
             ),
             _BorrowingTab(
               stream: _approved,
+              // Yang sudah diserahkan anggota diperiksa lebih dulu.
+              sort: (a, b) => (b.isReturnRequested ? 1 : 0).compareTo(
+                a.isReturnRequested ? 1 : 0,
+              ),
               emptyMessage: 'Tidak ada barang yang sedang dipinjam.',
               cardBuilder: (b) => _BorrowingCard(
                 borrowing: b,
@@ -203,12 +207,14 @@ class _BorrowingTab extends StatelessWidget {
     required this.emptyMessage,
     required this.cardBuilder,
     this.filter,
+    this.sort,
   });
 
   final Stream<List<Borrowing>> stream;
   final String emptyMessage;
   final Widget Function(Borrowing borrowing) cardBuilder;
   final bool Function(Borrowing borrowing)? filter;
+  final int Function(Borrowing a, Borrowing b)? sort;
 
   @override
   Widget build(BuildContext context) {
@@ -224,8 +230,9 @@ class _BorrowingTab extends StatelessWidget {
         if (!snapshot.hasData) return const LoadingView();
 
         final list = filter == null
-            ? snapshot.data!
+            ? List.of(snapshot.data!)
             : snapshot.data!.where(filter!).toList();
+        if (sort != null) list.sort(sort);
         if (list.isEmpty) return EmptyState(message: emptyMessage);
 
         return ListView.separated(
@@ -262,7 +269,12 @@ class _BorrowingCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         border: Border.all(
-          color: b.isOverdue ? AppTheme.danger : colors.outlineVariant,
+          color: b.isReturnRequested
+              ? colors.primary
+              : b.isOverdue
+              ? AppTheme.danger
+              : colors.outlineVariant,
+          width: b.isReturnRequested ? 1.5 : 1,
         ),
       ),
       child: Column(
@@ -273,8 +285,9 @@ class _BorrowingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   b.borrowerName,
-                  style: textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               StatusBadge(status: b.status),
@@ -295,6 +308,19 @@ class _BorrowingCard extends StatelessWidget {
                 'Terlambat dikembalikan',
                 style: TextStyle(
                   color: AppTheme.danger,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          if (b.isReturnRequested)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Sudah diserahkan anggota '
+                '${AppDateUtils.formatDate(b.returnRequestedAt!)} — '
+                'cek barangnya lalu konfirmasi',
+                style: TextStyle(
+                  color: colors.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -378,7 +404,10 @@ class _NoteDialogState extends State<_NoteDialog> {
             controller: _controller,
             maxLines: 2,
             autofocus: widget.noteRequired,
-            decoration: InputDecoration(hintText: widget.hint, errorText: _error),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              errorText: _error,
+            ),
           ),
         ],
       ),
