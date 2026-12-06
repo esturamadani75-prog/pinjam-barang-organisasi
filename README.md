@@ -20,6 +20,8 @@ dan riwayat transaksi sulit ditelusuri. ORGLOAN memusatkan semuanya dalam satu a
 - Detail barang
 - Pengajuan peminjaman (jumlah, tanggal pinjam, tanggal kembali, keperluan)
 - Pemantauan status pengajuan: `pending`, `approved`, `rejected`, `returned`
+- Pengembalian barang: anggota menekan **Kembalikan Barang**, lalu menunggu konfirmasi admin
+- Pengingat di beranda bila ada barang yang lewat batas kembali (maksimal pinjam 7 hari)
 - Riwayat peminjaman pribadi
 
 **Admin / Pengurus**
@@ -27,7 +29,8 @@ dan riwayat transaksi sulit ditelusuri. ORGLOAN memusatkan semuanya dalam satu a
 - Dashboard ringkasan inventaris dan aktivitas peminjaman
 - Kelola inventaris (tambah, ubah, hapus barang)
 - Melihat seluruh pengajuan, menyetujui atau menolak
-- Konfirmasi pengembalian barang (stok otomatis bertambah)
+- Konfirmasi pengembalian barang yang sudah diserahkan anggota (stok otomatis bertambah)
+- Upload gambar barang langsung dari galeri
 - Riwayat seluruh peminjaman dan pengembalian
 
 ## Teknologi
@@ -61,8 +64,8 @@ flutterfire configure      # hubungkan ke project Firebase kelompok
 flutter run
 ```
 
-> `google-services.json`, `GoogleService-Info.plist`, dan `firebase_options.dart` **tidak** diunggah ke repo
-> (lihat `.gitignore`). Minta file konfigurasi ke Project Manager.
+Versi Android siap pasang (APK) tersedia di halaman **Releases** repo ini.
+
 
 ## Penggunaan Firestore
 
@@ -74,16 +77,25 @@ Aturan keamanan awal ada di [firestore.rules](firestore.rules).
 - [Fitur & alur](docs/fitur.md)
 - [Skema Firestore](docs/firestore-schema.md)
 - [Pembagian tugas & konvensi commit](docs/pembagian-tugas.md)
-- [Laporan progres Minggu 1](docs/progress/minggu-1.md)
+- [Skenario dan hasil pengujian](docs/testing.md)
+- [Riwayat perubahan](CHANGELOG.md)
+- Laporan progres: [Minggu 1](docs/progress/minggu-1.md) · [Minggu 2](docs/progress/minggu-2.md) · [Minggu 3](docs/progress/minggu-3.md)
 
 ## Screenshot
 
-Rancangan antarmuka disimpan di `docs/design/` (login, beranda, katalog, detail, form, riwayat, dashboard admin,
-kelola barang, kelola peminjaman). Screenshot aplikasi akan ditambahkan di `docs/screenshots/` mulai Minggu 2.
+| Login | Beranda | Detail barang |
+|---|---|---|
+| ![Login](docs/screenshots/login.png) | ![Beranda](docs/screenshots/beranda.png) | ![Detail](docs/screenshots/detail.png) |
+
+| Riwayat & pengembalian | Dashboard admin | Kelola peminjaman |
+|---|---|---|
+| ![Riwayat](docs/screenshots/riwayat.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Kelola peminjaman](docs/screenshots/kelola-peminjaman.png) |
+
+Rancangan awal antarmuka ada di `docs/design/`.
 
 ## Status
 
 - [x] Minggu 1: identifikasi masalah, perancangan, inisialisasi repo
 - [x] Minggu 2: implementasi antarmuka dan integrasi Firestore
 - [x] Minggu 3: penyelesaian fitur dan pengujian
-- [ ] Minggu 4: finalisasi dan presentasi
+- [x] Minggu 4: fitur pengembalian, perbaikan tampilan, rilis v1.0.0, laporan akhir dan presentasi
