@@ -1,7 +1,5 @@
 # Laporan Progres Minggu 2 - Implementasi Antarmuka dan Integrasi Data
 
-Periode: 17-23 November 2026. Laporan lengkap dengan screenshot dikumpulkan di SPADA.
-
 ## Yang diselesaikan
 - [x] Struktur proyek (`core`, `models`, `services`, `screens`), route bernama, navigasi bawah anggota dengan halaman sementara
 - [x] Model `AppUser`, `Item`, `Borrowing`; `AuthService` dan `ItemService`
@@ -14,10 +12,6 @@ Periode: 17-23 November 2026. Laporan lengkap dengan screenshot dikumpulkan di S
 - Aplikasi berjalan di Chrome, Firebase berhasil diinisialisasi, dan pengguna yang belum login diarahkan ke halaman Masuk.
 - File kunci (`firebase_options.dart`, `google-services.json`) tidak ikut di-commit.
 
-## Aktivitas GitHub
-```
-[Isi: hasil git log --since=2026-11-17 --until=2026-11-24 --format="%h %an %ad %s" --date=short]
-```
 
 ## Kendala
 | Kendala | Penyelesaian |

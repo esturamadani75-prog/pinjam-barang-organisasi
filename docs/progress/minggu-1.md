@@ -1,7 +1,5 @@
 # Laporan Progres Minggu 1 - Identifikasi Masalah dan Perancangan
 
-Periode: 17-23 November 2026. Laporan lengkap (dengan gambar rancangan) dikumpulkan di SPADA. Ringkasan:
-
 ## Yang diselesaikan
 - [x] Identifikasi masalah: pencatatan manual, stok tidak jelas, pengembalian sulit dipantau, riwayat tidak terpusat
 - [x] Target pengguna: anggota dan admin/pengurus Himpunan Mahasiswa Prodi Pendidikan Informatika
@@ -14,14 +12,6 @@ Periode: 17-23 November 2026. Laporan lengkap (dengan gambar rancangan) dikumpul
 ## Aktivitas GitHub Minggu 1
 
 Rancangan dan dokumen awal disusun bersama, lalu diunggah melalui commit inisialisasi proyek oleh Hammam. Setelah itu setiap anggota menambahkan bagian yang menjadi tanggung jawabnya dari akun GitHub masing-masing. Mulai Minggu 2 setiap anggota mendapat giliran hari sendiri untuk commit dan push ke `main` dari akunnya sendiri, sehingga tidak ada dua orang yang mengubah repo bersamaan.
-
-<!-- Ganti blok di bawah dengan hasil perintah:
-git log --since=2026-11-10 --format="%h %an %ad %s" --date=short
--->
-
-```
-[Isi: tempel hasil git log di sini]
-```
 
 | Anggota | Commit Minggu 1 |
 |---|---|
